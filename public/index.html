@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <!-- blob: lets the 3D models unpack their textures; 'wasm-unsafe-eval' lets MediaPipe's face detector (WebAssembly) run; everything still loads only from this app -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:;">
+    <title>Crawl</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- Home screen: black, CRAWL banner, Enter button below it -->
+    <main id="home" class="home">
+        <!-- Camera mode switch, top left: dark camera = no-camera mode, red REC camera = camera mode -->
+        <button id="camera" class="camera" type="button" data-state="off"
+                aria-label="Click to play in camera mode" title="Click to play in camera mode">
+            <img class="cam cam-off" src="/assets/camera-off.webp" alt="" draggable="false">
+            <img class="cam cam-on" src="/assets/camera-on.webp" alt="" draggable="false">
+            <span id="camera-status" class="cam-status" aria-live="polite">No camera mode</span>
+        </button>
+
+        <!-- Banner: the animated claws, as a looping video (same frames as crawl-banner.gif) -->
+        <video class="banner" autoplay muted loop playsinline disablepictureinpicture
+               poster="" aria-label="Crawl">
+            <source src="/assets/crawl-banner.webm" type="video/webm">
+            <source src="/assets/crawl-banner.mp4" type="video/mp4">
+        </video>
+
+        <button id="enter" class="enter" type="button" aria-label="Enter">
+            <img src="/assets/enter-button.webp" alt="" draggable="false">
+        </button>
+
+        <button id="quit" class="quit" type="button" aria-label="Quit">
+            <img src="/assets/quit-button.webp" alt="" draggable="false">
+        </button>
+
+        <!-- Settings, top right -->
+        <button id="settings" class="settings" type="button" aria-label="Settings" title="Settings">
+            <img src="/assets/settings.webp" alt="" draggable="false">
+        </button>
+
+        <!-- Settings panel, opened by the cog -->
+        <div id="settings-panel" class="settings-panel" hidden>
+            <div class="settings-box" role="dialog" aria-label="Settings">
+                <label class="row">
+                    <span>Mouse sensitivity</span>
+                    <input id="set-sensitivity" type="range" min="0.3" max="2.5" step="0.1">
+                    <output id="out-sensitivity"></output>
+                </label>
+                <label class="row">
+                    <span>Volume</span>
+                    <input id="set-volume" type="range" min="0" max="1" step="0.05">
+                    <output id="out-volume"></output>
+                </label>
+                <label class="row check">
+                    <span>Microphone</span>
+                    <input id="set-mic" type="checkbox">
+                    <output>your voice and breathing make noise</output>
+                </label>
+                <button id="settings-done" class="settings-done" type="button">Done</button>
+            </div>
+        </div>
+
+        <p class="hint">Headphones on <span aria-hidden="true">·</span> Lamp on <span aria-hidden="true">·</span> Camera optional</p>
+    </main>
+
+    <!-- The game: after Enter, a black screen while you fall, then the cave -->
+    <div id="game" class="game" hidden></div>
+
+    <script src="/dist/app.bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,373 @@
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    color: #fff;
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Home screen */
+.home {
+    position: relative;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px 72px;
+}
+
+/* The banner video has a black background, so it blends into the page.
+   Its lower part holds the dripping animation, so the button sits close under it. */
+.banner {
+    display: block;
+    width: min(720px, 90vw, calc(56vh * 1072 / 656));
+    aspect-ratio: 1072 / 656;
+    height: auto;
+    background: #000;
+    pointer-events: none;
+    user-select: none;
+}
+
+.enter {
+    margin-top: 8px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    line-height: 0;
+    border-radius: 12px;
+}
+.enter img {
+    display: block;
+    width: min(340px, 60vw, 46vh);
+    height: auto;
+    user-select: none;
+    transition: transform .15s ease, filter .15s ease;
+}
+/* The button image is transparent, so the glow follows the letters */
+.enter:hover img { transform: scale(1.04); filter: brightness(1.25) drop-shadow(0 0 12px rgba(150, 20, 20, .6)); }
+.enter:active img { transform: scale(.98); }
+.enter:focus-visible { outline: 2px solid #8a1c1c; outline-offset: 6px; }
+
+/* One quiet line at the bottom */
+.hint {
+    position: absolute;
+    left: 0; right: 0; bottom: 92px;
+    margin: 0;
+    text-align: center;
+    color: #5a5a5a;
+    font-size: 12px;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    user-select: none;
+}
+.hint span { margin: 0 .6em; color: #3a3a3a; }
+
+/* Camera indicator, top left, so its lens faces into the screen */
+.camera {
+    position: absolute;
+    top: 20px; left: 20px;
+    width: 136px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    display: grid;
+    justify-items: center;
+    color: inherit;
+    font: inherit;
+}
+.camera .cam {
+    grid-area: 1 / 1;
+    width: 96px;
+    height: auto;
+    user-select: none;
+    transition: opacity .4s ease;
+}
+.camera .cam-on { opacity: 0; }
+.camera[data-state="face"] .cam-on,
+.camera[data-state="on"] .cam-on { opacity: 1; }
+.camera[data-state="face"] .cam-off,
+.camera[data-state="on"] .cam-off { opacity: 0; }
+/* Camera running but no face yet: the dark camera breathes slowly */
+.camera[data-state="searching"] .cam-off,
+.camera[data-state="starting"] .cam-off { animation: cam-breathe 2.4s ease-in-out infinite; }
+@keyframes cam-breathe { 50% { opacity: .45; } }
+
+.cam-status {
+    margin-top: 6px;
+    color: #5a5a5a;
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.camera[data-state="face"] .cam-status,
+.camera[data-state="on"] .cam-status { color: #a33; }
+.camera[data-state="dark"] .cam-status,
+.camera[data-state="blocked"] .cam-status { color: #8a6a3a; }
+.camera:hover .cam-status { color: #888; }
+.camera:focus-visible { outline: 2px solid #8a1c1c; outline-offset: 6px; border-radius: 8px; }
+
+/* Quit, under Enter and smaller */
+.quit {
+    margin-top: 14px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    line-height: 0;
+    border-radius: 12px;
+}
+.quit img {
+    display: block;
+    width: min(190px, 36vw, 26vh);
+    height: auto;
+    opacity: .8;
+    user-select: none;
+    transition: transform .15s ease, filter .15s ease, opacity .15s ease;
+}
+.quit:hover img { opacity: 1; transform: scale(1.04); filter: brightness(1.2) drop-shadow(0 0 10px rgba(150, 20, 20, .55)); }
+.quit:active img { transform: scale(.98); }
+.quit:focus-visible { outline: 2px solid #8a1c1c; outline-offset: 6px; }
+
+/* Settings gear, top right: turns slowly on hover */
+.settings {
+    position: absolute;
+    top: 22px; right: 24px;
+    width: 64px; height: 64px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    border-radius: 50%;
+}
+.settings img {
+    display: block;
+    width: 100%;
+    height: auto;
+    opacity: .85;
+    user-select: none;
+    transition: transform .9s ease, filter .2s ease, opacity .2s ease;
+}
+.settings:hover img { opacity: 1; transform: rotate(60deg); filter: brightness(1.2) drop-shadow(0 0 8px rgba(150, 20, 20, .55)); }
+.settings:focus-visible { outline: 2px solid #8a1c1c; outline-offset: 6px; }
+
+/* Leaving the home screen: everything fades to black */
+.home { transition: opacity .8s ease; }
+.home.leaving { opacity: 0; pointer-events: none; }
+
+/* The game: black until you land, then the cave fades in */
+.game {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+    opacity: 0;
+    transition: opacity 2.4s ease;
+}
+.game.in { opacity: 1; }
+.cave-canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+/* Fear: tunnel vision. A big dark ring centred on the view; the game shrinks it
+   (scale) and fades it in as fear rises, and nudges it on each heartbeat. Never a number. */
+.cave-fear {
+    position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax;
+    transform: translate(-50%, -50%) scale(1.6); opacity: 0; pointer-events: none; will-change: transform, opacity;
+    background: radial-gradient(circle, rgba(0,0,0,0) 16%, rgba(0,0,0,.65) 24%, rgba(0,0,0,.97) 34%);
+}
+
+.cave-hint {
+    position: absolute;
+    left: 0; right: 0; bottom: 96px;
+    text-align: center;
+    color: #5a5a5a;
+    font-size: 11px;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity .6s ease;
+}
+.cave-hint span { margin: 0 .6em; color: #3a3a3a; }
+.cave-hint.hidden { opacity: 0; }
+.home[hidden] { display: none; }
+
+/* What you carry: flashlight and stones, bottom centre, always shown. */
+.cave-hud {
+    position: absolute;
+    left: 50%; bottom: 18px;
+    transform: translateX(-50%);
+    display: flex; gap: 14px;
+    pointer-events: none;
+    user-select: none;
+}
+.cave-hud { transition: opacity .4s ease; }
+.cave-hud.hidden { opacity: 0; }
+.cave-hud .slot {
+    position: relative;
+    width: 58px; height: 58px;
+    border: 1px solid #2a2622;
+    background: rgba(8, 7, 6, .55);
+    opacity: .28;
+    filter: grayscale(1) brightness(.6);
+    transition: opacity .5s ease, filter .5s ease;
+}
+.cave-hud .slot.have { opacity: .9; filter: none; }
+.cave-hud .slot.have.off { opacity: .45; filter: brightness(.55); }
+.cave-hud .slot img { width: 100%; height: 100%; object-fit: contain; }
+.cave-hud .count {
+    position: absolute; right: 4px; bottom: 1px;
+    color: #c8bba8; font-size: 13px; letter-spacing: .05em;
+    text-shadow: 0 0 4px #000, 0 0 2px #000;
+}
+.cave-hud .slot.got { animation: hud-got .7s ease; }
+@keyframes hud-got { 0% { transform: scale(1.25); border-color: #8a7a62; } 100% { transform: scale(1); } }
+
+/* The ending: no flash. The view fades slowly into a dim, cold dawn (the
+   player has been in the dark for minutes), then the title rises out of it. */
+.cave-end {
+    position: absolute; inset: 0;
+    background: rgba(10, 12, 16, .55);
+    opacity: 0;
+    transition: opacity 4s ease;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+}
+.cave-end.in { opacity: 1; }
+/* Faint cold light in the middle, darkness at the edges. */
+.cave-end::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 55% at 50% 46%, rgba(70, 82, 100, .16), rgba(6, 7, 10, .94) 100%);
+}
+.cave-canvas.outro { filter: blur(6px) saturate(.4); transition: filter 5s ease; }
+.cave-end-card {
+    position: relative;
+    text-align: center;
+    color: #6f6a61;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: scale(.97);
+    transition: opacity 3.5s ease 1s, transform 10s ease-out 1s;
+}
+.cave-end.card .cave-end-card { opacity: 1; transform: scale(1); }
+/* The title is a bright image: dim it right down so it sits in the dark, and
+   let its pale background melt away at the edges. */
+.cave-end-card .t {
+    display: block;
+    width: min(70vw, 1100px);
+    filter: brightness(.42) contrast(1.15) saturate(.75);
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 40%, transparent 92%);
+            mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 40%, transparent 92%);
+}
+.cave-end-card .time { margin-top: -2vw; font-size: 14px; color: #6f6a61; }
+.cave-end-card .h { margin-top: 34px; font-size: 11px; color: #4a4741; }
+
+/* "Hold E to climb": only shown where E does something. */
+.cave-prompt {
+    position: absolute;
+    left: 0; right: 0; bottom: 92px;
+    text-align: center;
+    color: #9a8f80;
+    font-size: 12px;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity .4s ease;
+}
+.cave-prompt.hidden { opacity: 0; }
+
+/* Settings panel: same muted, letter-spaced look as the home screen. */
+.settings-panel {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, .78);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+}
+.settings-panel[hidden] { display: none; }
+.settings-box {
+    min-width: 420px;
+    padding: 34px 40px 28px;
+    border: 1px solid #2a1414;
+    background: rgba(8, 6, 6, .92);
+    color: #8a8a8a;
+    font-size: 11px;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+}
+.settings-box .row {
+    display: grid;
+    grid-template-columns: 170px 1fr 60px;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+.settings-box .row.check { grid-template-columns: 170px 20px 1fr; }
+.settings-box .row.check output { letter-spacing: .08em; text-transform: none; color: #555; font-size: 11px; }
+.settings-box output { color: #6a6a6a; text-align: right; }
+.settings-box input[type=range] { accent-color: #7a1a1a; width: 100%; }
+.settings-box input[type=checkbox] { accent-color: #7a1a1a; width: 16px; height: 16px; }
+.settings-done {
+    display: block; margin: 10px auto 0;
+    background: none; border: 1px solid #3a1c1c; color: #9a9a9a;
+    padding: 8px 28px;
+    font: inherit; letter-spacing: .3em; text-transform: uppercase;
+    cursor: pointer;
+}
+.settings-done:hover { border-color: #7a1a1a; color: #ccc; }
+
+/* Caught: a hard cut to black, then a short card fades up. */
+.cave-caught {
+    position: absolute; inset: 0;
+    background: #000;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+}
+.cave-caught-card {
+    text-align: center;
+    color: #6f6a61;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 2.5s ease;
+}
+.cave-caught.card .cave-caught-card { opacity: 1; }
+.cave-caught-card .t { display: block; width: min(64vw, 820px); height: auto; margin: 0 auto; }
+.cave-caught-card .time { margin-top: 20px; font-size: 14px; }
+.cave-caught-card .h { margin-top: 34px; font-size: 11px; color: #4a4741; }
+.cave-caught-card .h span { margin: 0 .6em; }
+
+/* Easy / Normal / Hard: asked after Enter, in the same muted look as Settings. */
+.level-panel {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, .8);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+}
+.level-panel[hidden] { display: none; }
+.level-box {
+    min-width: 460px; padding: 34px 44px 26px;
+    border: 1px solid #2a1414; background: rgba(8, 6, 6, .92);
+    color: #8a8a8a; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; text-align: center;
+}
+.level-title { font-size: 13px; letter-spacing: .4em; color: #9a9a9a; margin-bottom: 26px; }
+.level-options { display: flex; gap: 14px; justify-content: center; }
+.level-opt {
+    background: none; border: 1px solid #3a1c1c; color: #8a8a8a;
+    padding: 10px 22px; min-width: 110px;
+    font: inherit; letter-spacing: .3em; text-transform: uppercase; cursor: pointer;
+}
+.level-opt .k { color: #4a4741; margin-right: 10px; }
+.level-opt.on { border-color: #7a1a1a; color: #d0c8c0; }
+.level-text { margin-top: 22px; min-height: 2.6em; letter-spacing: .08em; text-transform: none; color: #6a6560; font-size: 12px; }
+.level-hint { margin-top: 18px; color: #4a4741; }
+.level-hint span { margin: 0 .6em; }
+
+/* Camera check before the cave (camera mode only). */
+.check-text { min-height: 2.6em; max-width: 440px; margin: 0 auto; letter-spacing: .08em; text-transform: none; color: #9a8a80; font-size: 13px; }
+.check-panel.ok .check-text { color: #c8c0b4; }

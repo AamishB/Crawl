@@ -1,0 +1,28 @@
+{
+  "name": "smartspectra-web-app",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Crawl: a cave horror game. Electron app with the Presage SmartSpectra Node SDK.",
+  "main": "main.js",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --outfile=public/dist/app.bundle.js --platform=browser --format=iife --sourcemap --log-level=warning",
+    "watch": "npm run build -- --watch",
+    "start": "npm run build && electron .",
+    "windowed": "npm run build && electron . --windowed",
+    "web": "npm run build && node server.js",
+    "check": "node scripts/check-sdk.js"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "^3.5.0",
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.1",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
